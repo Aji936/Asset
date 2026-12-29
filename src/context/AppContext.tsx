@@ -26,11 +26,16 @@ export interface ToastMessage {
 }
 
 export interface AssetInput {
+  kodeAset?: string; // optional manual override (Code List)
   namaBarang: string;
   kategoriId: string;
-  merekModel: string;
+  brand: string;
+  typeSpec: string;
+  merekModel?: string;
   serialNumber: string;
+  location: string;
   tanggalBeli: string;
+  hargaPembelian: number;
   kondisi: Asset['kondisi'];
   status: Asset['status'];
   departemenId: string;
@@ -55,14 +60,19 @@ export interface PmRecordInput {
 }
 
 export interface BulkAssetImportRow {
-  namaBarang: string;
+  codeList?: string;
+  namaBarang?: string;
   kategori: string;
+  brand?: string;
+  typeSpec?: string;
   merekModel?: string;
   serialNumber?: string;
+  location?: string;
   tanggalBeli?: string;
+  hargaPembelian?: number;
   kondisi?: string;
   status?: string;
-  departemen: string;
+  departemen?: string;
   picPengguna?: string;
   keterangan?: string;
   nextPmDate?: string;
@@ -218,18 +228,33 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const dept = db.departments.find((d) => d.id === input.departemenId);
       if (!dept) return { ok: false, error: 'Departemen tidak valid.' };
 
+      const desiredCode = (input.kodeAset ?? '').trim() || generateNextAssetCode(cat, db.assets);
+      if (db.assets.some((a) => a.kodeAset.toLowerCase() === desiredCode.toLowerCase())) {
+        return { ok: false, error: `Code List "${desiredCode}" sudah digunakan oleh aset lain.` };
+      }
+
+      const brand = input.brand.trim() || '-';
+      const typeSpec = input.typeSpec.trim() || '-';
+      const namaBarang =
+        input.namaBarang.trim() || `${brand !== '-' ? brand : ''} ${typeSpec !== '-' ? typeSpec : ''}`.trim();
+      if (!namaBarang) return { ok: false, error: 'Nama barang atau Brand/Type wajib diisi.' };
+
       const now = new Date().toISOString();
       const autoNextPm = isItCategory(cat)
         ? addMonthsDateStr(input.tanggalBeli || now.slice(0, 10), 6)
         : undefined;
       const newAsset: Asset = {
         id: generateId('ast'),
-        kodeAset: generateNextAssetCode(cat, db.assets),
-        namaBarang: input.namaBarang.trim(),
+        kodeAset: desiredCode,
+        namaBarang,
         kategoriId: input.kategoriId,
-        merekModel: input.merekModel.trim() || '-',
+        brand,
+        typeSpec,
+        merekModel: input.merekModel?.trim() || `${brand} ${typeSpec}`.trim(),
         serialNumber: input.serialNumber.trim() || '-',
+        location: input.location.trim() || dept.kode,
         tanggalBeli: input.tanggalBeli,
+        hargaPembelian: Number.isFinite(Number(input.hargaPembelian)) ? Math.max(0, Number(input.hargaPembelian)) : 0,
         kondisi: input.kondisi,
         status: input.status,
         departemenId: input.departemenId,
@@ -262,16 +287,36 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (!isAdmin) return { ok: false, error: 'Hanya Admin (GA/IT) yang dapat mengubah aset.' };
       const existing = db.assets.find((a) => a.id === id);
       if (!existing) return { ok: false, error: 'Data aset tidak ditemukan.' };
-      if (!input.namaBarang.trim()) return { ok: false, error: 'Nama barang wajib diisi.' };
+
+      const nextCode = (input.kodeAset ?? existing.kodeAset).trim();
+      if (!nextCode) return { ok: false, error: 'Code List wajib diisi.' };
+      if (
+        db.assets.some(
+          (a) => a.id !== id && a.kodeAset.toLowerCase() === nextCode.toLowerCase(),
+        )
+      ) {
+        return { ok: false, error: `Code List "${nextCode}" sudah digunakan oleh aset lain.` };
+      }
+
+      const brand = input.brand.trim() || '-';
+      const typeSpec = input.typeSpec.trim() || '-';
+      const namaBarang =
+        input.namaBarang.trim() || `${brand !== '-' ? brand : ''} ${typeSpec !== '-' ? typeSpec : ''}`.trim();
+      if (!namaBarang) return { ok: false, error: 'Nama barang atau Brand/Type wajib diisi.' };
 
       const now = new Date().toISOString();
       const updated: Asset = {
         ...existing,
-        namaBarang: input.namaBarang.trim(),
+        kodeAset: nextCode,
+        namaBarang,
         kategoriId: input.kategoriId,
-        merekModel: input.merekModel.trim() || '-',
+        brand,
+        typeSpec,
+        merekModel: input.merekModel?.trim() || `${brand} ${typeSpec}`.trim(),
         serialNumber: input.serialNumber.trim() || '-',
+        location: input.location.trim() || existing.location || '-',
         tanggalBeli: input.tanggalBeli,
+        hargaPembelian: Number.isFinite(Number(input.hargaPembelian)) ? Math.max(0, Number(input.hargaPembelian)) : 0,
         kondisi: input.kondisi,
         status: input.status,
         departemenId: input.departemenId,
@@ -399,7 +444,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const validStatus = new Set<Asset['status']>(['Tersedia', 'Digunakan', 'Maintenance', 'Disposed']);
 
       for (const row of rows) {
-        const nama = (row.namaBarang ?? '').trim();
+        const brand = (row.brand ?? '').trim();
+        const typeSpec = (row.typeSpec ?? '').trim();
+        const fallbackName = `${brand} ${typeSpec}`.trim();
+        const nama = (row.namaBarang ?? '').trim() || fallbackName;
         if (!nama) {
           skippedCount += 1;
           continue;
@@ -408,18 +456,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const cat =
           db.categories.find(
             (c) =>
-              c.nama.toLowerCase() === catRaw ||
               c.prefix.toLowerCase().replace(/-$/, '') === catRaw.replace(/-$/, '') ||
+              c.nama.toLowerCase() === catRaw ||
+              catRaw.startsWith(c.prefix.toLowerCase().replace(/-$/, '')) ||
               c.nama.toLowerCase().includes(catRaw),
           ) ?? db.categories[0];
 
-        const deptRaw = (row.departemen ?? '').trim().toLowerCase();
+        const deptRaw = (row.departemen ?? row.location ?? '').trim().toLowerCase();
         const dept =
           db.departments.find(
             (d) =>
               d.kode.toLowerCase() === deptRaw ||
               d.nama.toLowerCase() === deptRaw ||
-              d.kode.toLowerCase().includes(deptRaw),
+              (deptRaw && d.kode.toLowerCase().includes(deptRaw)) ||
+              (deptRaw && deptRaw.includes(d.kode.toLowerCase())),
           ) ?? db.departments[0];
 
         const rawKondisi = (row.kondisi ?? '').trim() as Asset['kondisi'];
@@ -440,15 +490,32 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               ? addMonthsDateStr(tanggalBeli, 6)
               : undefined;
 
-        const kodeAset = generateNextAssetCode(cat, workingAssets);
+        const manualCode = (row.codeList ?? '').trim();
+        const codeTaken =
+          manualCode &&
+          workingAssets.some((a) => a.kodeAset.toLowerCase() === manualCode.toLowerCase());
+        const kodeAset = manualCode && !codeTaken ? manualCode : generateNextAssetCode(cat, workingAssets);
+
+        const finalBrand = brand || (row.merekModel ?? '').split(' ')[0] || '-';
+        const finalType = typeSpec || row.merekModel || '-';
+        const location = (row.location ?? '').trim() || dept.kode;
+        const hargaPembelian =
+          typeof row.hargaPembelian === 'number' && Number.isFinite(row.hargaPembelian)
+            ? Math.max(0, row.hargaPembelian)
+            : 0;
+
         const newAsset: Asset = {
           id: generateId('ast'),
           kodeAset,
           namaBarang: nama,
           kategoriId: cat.id,
-          merekModel: (row.merekModel ?? '').trim() || '-',
+          brand: finalBrand,
+          typeSpec: finalType,
+          merekModel: `${finalBrand} ${finalType}`.trim(),
           serialNumber: (row.serialNumber ?? '').trim() || '-',
+          location,
           tanggalBeli,
+          hargaPembelian,
           kondisi,
           status,
           departemenId: dept.id,

@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
+import { RefreshCw } from 'lucide-react';
 import { useApp, type AssetInput } from '../context/AppContext';
 import type { Asset, AssetCondition, AssetStatus } from '../types';
+import { formatRupiah } from '../utils/format';
 import { Modal } from './ui/Modal';
 
 interface AssetFormModalProps {
@@ -20,11 +22,15 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
   const { db, addAsset, updateAsset, previewNextAssetCode } = useApp();
 
   const [form, setForm] = useState<AssetInput>({
+    kodeAset: '',
     namaBarang: '',
     kategoriId: db.categories[0]?.id ?? '',
-    merekModel: '',
+    brand: '',
+    typeSpec: '',
     serialNumber: '',
+    location: '',
     tanggalBeli: new Date().toISOString().slice(0, 10),
+    hargaPembelian: 0,
     kondisi: 'Baik',
     status: 'Tersedia',
     departemenId: db.departments[0]?.id ?? '',
@@ -39,11 +45,15 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
     setError('');
     if (editingAsset) {
       setForm({
+        kodeAset: editingAsset.kodeAset,
         namaBarang: editingAsset.namaBarang,
         kategoriId: editingAsset.kategoriId,
-        merekModel: editingAsset.merekModel === '-' ? '' : editingAsset.merekModel,
+        brand: editingAsset.brand === '-' ? '' : editingAsset.brand,
+        typeSpec: editingAsset.typeSpec === '-' ? '' : editingAsset.typeSpec,
         serialNumber: editingAsset.serialNumber === '-' ? '' : editingAsset.serialNumber,
+        location: editingAsset.location === '-' ? '' : editingAsset.location,
         tanggalBeli: editingAsset.tanggalBeli,
+        hargaPembelian: editingAsset.hargaPembelian ?? 0,
         kondisi: editingAsset.kondisi,
         status: editingAsset.status,
         departemenId: editingAsset.departemenId,
@@ -52,12 +62,17 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
         catatanPerubahan: '',
       });
     } else {
+      const firstCat = db.categories[0]?.id ?? '';
       setForm({
+        kodeAset: previewNextAssetCode(firstCat),
         namaBarang: '',
-        kategoriId: db.categories[0]?.id ?? '',
-        merekModel: '',
+        kategoriId: firstCat,
+        brand: '',
+        typeSpec: '',
         serialNumber: '',
+        location: '',
         tanggalBeli: new Date().toISOString().slice(0, 10),
+        hargaPembelian: 0,
         kondisi: 'Baik',
         status: 'Tersedia',
         departemenId: db.departments[0]?.id ?? '',
@@ -66,18 +81,24 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
         catatanPerubahan: '',
       });
     }
-  }, [open, editingAsset, db.categories, db.departments]);
+  }, [open, editingAsset, db.categories, db.departments, previewNextAssetCode]);
 
-  const displayedCode = editingAsset
-    ? editingAsset.kodeAset
-    : previewNextAssetCode(form.kategoriId);
+  const handleCategoryChange = (newCatId: string) => {
+    setForm((f) => ({
+      ...f,
+      kategoriId: newCatId,
+      kodeAset: editingAsset ? f.kodeAset : previewNextAssetCode(newCatId),
+    }));
+  };
+
+  const handleRegenerateCode = () => {
+    setForm((f) => ({ ...f, kodeAset: previewNextAssetCode(f.kategoriId) }));
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    const result = editingAsset
-      ? updateAsset(editingAsset.id, form)
-      : addAsset(form);
+    const result = editingAsset ? updateAsset(editingAsset.id, form) : addAsset(form);
 
     if (!result.ok) {
       setError(result.error ?? 'Terjadi kesalahan saat menyimpan aset.');
@@ -93,8 +114,8 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
       title={editingAsset ? `Edit Aset — ${editingAsset.kodeAset}` : 'Tambah Aset Baru'}
       subtitle={
         editingAsset
-          ? 'Perubahan status, kondisi, atau mutasi akan otomatis dicatat ke Riwayat Aset.'
-          : 'Kode aset akan dibuat otomatis berdasarkan prefix kategori.'
+          ? 'Perubahan identitas, status, kondisi, atau mutasi otomatis dicatat ke Riwayat Aset.'
+          : 'Code List di-generate otomatis sesuai kode kategori (11/12/33/44/55) dan dapat diedit manual.'
       }
       size="lg"
     >
@@ -105,36 +126,51 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
           </div>
         )}
 
-        {/* Auto Kode Aset preview */}
+        {/* Category & Code List */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Kategori Aset <span className="text-rose-500">*</span>
+              Category <span className="text-rose-500">*</span>
             </label>
             <select
               value={form.kategoriId}
-              disabled={Boolean(editingAsset)}
-              onChange={(e) => setForm((f) => ({ ...f, kategoriId: e.target.value }))}
-              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none disabled:bg-slate-100 disabled:text-slate-500"
+              onChange={(e) => handleCategoryChange(e.target.value)}
+              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none"
               required
             >
               {db.categories.map((cat) => (
                 <option key={cat.id} value={cat.id}>
-                  {cat.nama} ({cat.prefix})
+                  {cat.prefix.replace(/-$/, '')} — {cat.nama}
                 </option>
               ))}
             </select>
           </div>
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Kode Aset (Otomatis)
+              Code List (Auto / Editable) <span className="text-rose-500">*</span>
             </label>
-            <div className="w-full rounded-xl border border-dashed border-blue-300 bg-blue-50/60 px-3.5 py-2.5 text-sm font-mono font-bold text-blue-700">
-              {displayedCode}
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={form.kodeAset ?? ''}
+                onChange={(e) => setForm((f) => ({ ...f, kodeAset: e.target.value }))}
+                placeholder="Contoh: 11-001"
+                className="flex-1 rounded-xl border border-blue-300 bg-blue-50/40 px-3.5 py-2.5 text-sm font-mono font-bold text-blue-800 focus:bg-white focus:border-blue-500 outline-none"
+                required
+              />
+              <button
+                type="button"
+                onClick={handleRegenerateCode}
+                title="Generate ulang kode otomatis"
+                className="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white hover:bg-slate-50 px-3 text-slate-600 cursor-pointer"
+              >
+                <RefreshCw className="h-4 w-4" />
+              </button>
             </div>
           </div>
         </div>
 
+        {/* Nama Barang */}
         <div>
           <label className="block text-xs font-semibold text-slate-700 mb-1.5">
             Nama Barang <span className="text-rose-500">*</span>
@@ -149,17 +185,19 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
           />
         </div>
 
+        {/* Brand & Type/Specification */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Merek / Model
+              Brand (Merek) <span className="text-rose-500">*</span>
             </label>
             <input
               type="text"
-              value={form.merekModel}
-              onChange={(e) => setForm((f) => ({ ...f, merekModel: e.target.value }))}
-              placeholder="Contoh: Dell Latitude 5440 i7"
+              value={form.brand}
+              onChange={(e) => setForm((f) => ({ ...f, brand: e.target.value }))}
+              placeholder="Contoh: Dell, Lenovo, Mitutoyo, Toyota"
               className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none"
+              required
             />
           </div>
           <div>
@@ -176,10 +214,58 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+            Type / Specification <span className="text-rose-500">*</span>
+          </label>
+          <input
+            type="text"
+            value={form.typeSpec}
+            onChange={(e) => setForm((f) => ({ ...f, typeSpec: e.target.value }))}
+            placeholder="Contoh: Latitude 5440 / Core i7 / 16GB RAM / 512GB SSD"
+            className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none"
+            required
+          />
+        </div>
+
+        {/* Location & Department */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Tanggal Beli
+              Location (Lokasi Penempatan) <span className="text-rose-500">*</span>
+            </label>
+            <input
+              type="text"
+              value={form.location}
+              onChange={(e) => setForm((f) => ({ ...f, location: e.target.value }))}
+              placeholder="Contoh: Gedung Kantor Lt. 2 — Ruang ENG"
+              className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none"
+              required
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              Departemen
+            </label>
+            <select
+              value={form.departemenId}
+              onChange={(e) => setForm((f) => ({ ...f, departemenId: e.target.value }))}
+              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none"
+            >
+              {db.departments.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.kode} — {d.nama}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {/* Tanggal Pembelian & Harga Pembelian */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              Tanggal Pembelian
             </label>
             <input
               type="date"
@@ -190,14 +276,37 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
           </div>
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Kondisi
+              Harga Pembelian (Rp)
             </label>
+            <input
+              type="number"
+              min={0}
+              step={1000}
+              value={form.hargaPembelian || ''}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, hargaPembelian: Number(e.target.value || 0) }))
+              }
+              placeholder="Contoh: 18500000"
+              className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none"
+            />
+            {form.hargaPembelian > 0 && (
+              <p className="text-[11px] font-semibold text-emerald-700 mt-1">
+                {formatRupiah(form.hargaPembelian)}
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* Kondisi, Status, PIC */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">Kondisi</label>
             <select
               value={form.kondisi}
               onChange={(e) =>
                 setForm((f) => ({ ...f, kondisi: e.target.value as AssetCondition }))
               }
-              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-500 outline-none"
             >
               {CONDITIONS.map((c) => (
                 <option key={c} value={c}>
@@ -207,39 +316,17 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
             </select>
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Status
-            </label>
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">Status</label>
             <select
               value={form.status}
               onChange={(e) =>
                 setForm((f) => ({ ...f, status: e.target.value as AssetStatus }))
               }
-              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-500 outline-none"
             >
               {STATUSES.map((s) => (
                 <option key={s} value={s}>
                   {s}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Departemen <span className="text-rose-500">*</span>
-            </label>
-            <select
-              value={form.departemenId}
-              onChange={(e) => setForm((f) => ({ ...f, departemenId: e.target.value }))}
-              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none"
-              required
-            >
-              {db.departments.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.kode} — {d.nama}
                 </option>
               ))}
             </select>
@@ -253,21 +340,19 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
               value={form.picPengguna}
               onChange={(e) => setForm((f) => ({ ...f, picPengguna: e.target.value }))}
               placeholder="Contoh: Rizky Pratama"
-              className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none"
+              className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-500 outline-none"
             />
           </div>
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-            Keterangan
-          </label>
+          <label className="block text-xs font-semibold text-slate-700 mb-1.5">Keterangan</label>
           <textarea
             rows={2}
             value={form.keterangan}
             onChange={(e) => setForm((f) => ({ ...f, keterangan: e.target.value }))}
-            placeholder="Catatan lokasi, spesifikasi tambahan, masa garansi, dsb."
-            className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none resize-none"
+            placeholder="Catatan tambahan, masa garansi, dsb."
+            className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-blue-500 outline-none resize-none"
           />
         </div>
 
@@ -280,8 +365,8 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
               type="text"
               value={form.catatanPerubahan ?? ''}
               onChange={(e) => setForm((f) => ({ ...f, catatanPerubahan: e.target.value }))}
-              placeholder="Contoh: Selesai ganti SSD / Mutasi ke tim QA"
-              className="w-full rounded-xl border border-blue-200 bg-blue-50/40 px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none"
+              placeholder="Contoh: Mutasi ke Gudang IT / Update harga pembelian"
+              className="w-full rounded-xl border border-blue-200 bg-blue-50/40 px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-500 outline-none"
             />
           </div>
         )}
@@ -290,13 +375,13 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+            className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
           >
             Batal
           </button>
           <button
             type="submit"
-            className="rounded-xl bg-blue-600 hover:bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors cursor-pointer"
+            className="rounded-xl bg-blue-600 hover:bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm cursor-pointer"
           >
             {editingAsset ? 'Simpan Perubahan' : 'Simpan Aset'}
           </button>

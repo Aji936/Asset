@@ -53,11 +53,13 @@ export function isItCategory(category: Category | undefined): boolean {
   const name = category.nama.toLowerCase();
   const prefix = category.prefix.toLowerCase();
   return (
+    prefix.startsWith('11') ||
+    prefix.startsWith('it') ||
+    name.includes('office equipment') ||
     name.includes('it') ||
     name.includes('komputer') ||
     name.includes('laptop') ||
-    name.includes('pc') ||
-    prefix.startsWith('it')
+    name.includes('pc')
   );
 }
 

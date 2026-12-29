@@ -1,7 +1,7 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import type { Asset, Category, Department, PmRecord } from '../types';
-import { formatDateID } from './format';
+import { formatDateID, formatRupiah } from './format';
 
 export function exportAssetsToPdf(
   assets: Asset[],
@@ -9,7 +9,7 @@ export function exportAssetsToPdf(
   departments: Department[],
   orientation: 'landscape' | 'portrait' = 'landscape',
 ): void {
-  const catMap = new Map(categories.map((c) => [c.id, c.nama]));
+  const catMap = new Map(categories.map((c) => [c.id, c]));
   const deptMap = new Map(departments.map((d) => [d.id, d.kode]));
 
   const doc = new jsPDF({
@@ -58,22 +58,23 @@ export function exportAssetsToPdf(
   const cellPad = assets.length > 35 ? 1.2 : 1.8;
 
   const head = [
-    ['No', 'Kode', 'Nama Barang', 'Kategori', 'Merek/Model', 'SN', 'Dept', 'PIC', 'Kondisi', 'Status', 'Jadwal PM'],
+    ['No', 'Code List', 'Category', 'Brand', 'Type / Specification', 'Location', 'Tgl Beli', 'Harga (Rp)', 'Status'],
   ];
 
-  const body = assets.map((a, i) => [
-    String(i + 1),
-    a.kodeAset,
-    a.namaBarang,
-    catMap.get(a.kategoriId) ?? '-',
-    a.merekModel || '-',
-    a.serialNumber || '-',
-    deptMap.get(a.departemenId) ?? '-',
-    a.picPengguna || '-',
-    a.kondisi,
-    a.status,
-    a.nextPmDate ? formatDateID(a.nextPmDate) : '-',
-  ]);
+  const body = assets.map((a, i) => {
+    const cat = catMap.get(a.kategoriId);
+    return [
+      String(i + 1),
+      a.kodeAset,
+      cat ? `${cat.prefix.replace(/-$/, '')} - ${cat.nama}` : '-',
+      a.brand || '-',
+      a.typeSpec || a.merekModel || '-',
+      a.location || deptMap.get(a.departemenId) || '-',
+      a.tanggalBeli ? formatDateID(a.tanggalBeli) : '-',
+      formatRupiah(a.hargaPembelian),
+      a.status,
+    ];
+  });
 
   autoTable(doc, {
     head,
@@ -105,28 +106,24 @@ export function exportAssetsToPdf(
         ? {
             0: { cellWidth: 8, halign: 'center' },
             1: { cellWidth: 18, fontStyle: 'bold' },
-            2: { cellWidth: 46 },
-            3: { cellWidth: 24 },
-            4: { cellWidth: 36 },
-            5: { cellWidth: 28 },
-            6: { cellWidth: 20 },
-            7: { cellWidth: 28 },
-            8: { cellWidth: 21 },
-            9: { cellWidth: 21 },
-            10: { cellWidth: 22 },
+            2: { cellWidth: 42 },
+            3: { cellWidth: 22 },
+            4: { cellWidth: 60 },
+            5: { cellWidth: 48 },
+            6: { cellWidth: 24 },
+            7: { cellWidth: 32, halign: 'right' },
+            8: { cellWidth: 24 },
           }
         : {
             0: { cellWidth: 7, halign: 'center' },
-            1: { cellWidth: 15, fontStyle: 'bold' },
-            2: { cellWidth: 32 },
-            3: { cellWidth: 17 },
-            4: { cellWidth: 23 },
-            5: { cellWidth: 19 },
-            6: { cellWidth: 14 },
-            7: { cellWidth: 19 },
-            8: { cellWidth: 16 },
-            9: { cellWidth: 16 },
-            10: { cellWidth: 16 },
+            1: { cellWidth: 14, fontStyle: 'bold' },
+            2: { cellWidth: 26 },
+            3: { cellWidth: 16 },
+            4: { cellWidth: 40 },
+            5: { cellWidth: 34 },
+            6: { cellWidth: 17 },
+            7: { cellWidth: 23, halign: 'right' },
+            8: { cellWidth: 17 },
           },
   });
 
@@ -219,15 +216,15 @@ export function exportPmChecklistToPdf(
     doc.text(`: ${val}`, x + 31, y);
   };
 
-  drawField('Kode Aset', record.kodeAset, leftX, infoY + 6);
-  drawField('Nama Barang', record.namaBarang, leftX, infoY + 12);
-  drawField('Merek / Model', asset?.merekModel ?? '-', leftX, infoY + 18);
+  drawField('Code List', record.kodeAset, leftX, infoY + 6);
+  drawField('Brand / Nama', `${asset?.brand ?? ''} ${record.namaBarang}`.trim(), leftX, infoY + 12);
+  drawField('Type / Spec', (asset?.typeSpec ?? asset?.merekModel ?? '-').slice(0, 34), leftX, infoY + 18);
   drawField('Serial Number', asset?.serialNumber ?? '-', leftX, infoY + 23);
 
-  drawField('Kategori', category?.nama ?? '-', midX, infoY + 6);
-  drawField('Departemen / PIC', `${department?.kode ?? '-'} / ${asset?.picPengguna ?? '-'}`, midX, infoY + 12);
-  drawField('Tanggal PM', formatDateID(record.tanggalPm), midX, infoY + 18);
-  drawField('Jadwal Berikutnya', formatDateID(record.nextPmDate), midX, infoY + 23);
+  drawField('Category', category ? `${category.prefix.replace(/-$/, '')} - ${category.nama}` : '-', midX, infoY + 6);
+  drawField('Location', (asset?.location ?? department?.kode ?? '-').slice(0, 30), midX, infoY + 12);
+  drawField('Tgl PM / Berikutnya', `${formatDateID(record.tanggalPm)} / ${formatDateID(record.nextPmDate)}`, midX, infoY + 18);
+  drawField('Harga Pembelian', formatRupiah(asset?.hargaPembelian), midX, infoY + 23);
 
   // Checklist Table
   const tableStartY = infoY + 29;

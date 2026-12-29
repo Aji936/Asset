@@ -1,9 +1,19 @@
 import React, { useMemo } from 'react';
-import { AlertTriangle, Calendar, ClipboardCheck, Edit3, History, Printer, User as UserIcon } from 'lucide-react';
+import {
+  AlertTriangle,
+  Banknote,
+  Calendar,
+  ClipboardCheck,
+  Edit3,
+  History,
+  MapPin,
+  Printer,
+  User as UserIcon,
+} from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useApp } from '../context/AppContext';
 import type { Asset } from '../types';
-import { formatDateID, formatDateTimeID } from '../utils/format';
+import { formatDateID, formatDateTimeID, formatRupiah } from '../utils/format';
 import { ConditionBadge, LogActionBadge, StatusBadge } from './ui/Badges';
 import { Modal } from './ui/Modal';
 
@@ -41,7 +51,7 @@ export const AssetDetailModal: React.FC<AssetDetailModalProps> = ({
       open={Boolean(asset)}
       onClose={onClose}
       title={asset.namaBarang}
-      subtitle={`Kode Aset: ${asset.kodeAset}`}
+      subtitle={`Code List: ${asset.kodeAset}`}
       size="lg"
     >
       <div className="space-y-6">
@@ -56,15 +66,15 @@ export const AssetDetailModal: React.FC<AssetDetailModalProps> = ({
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge status={asset.status} />
               <ConditionBadge condition={asset.kondisi} />
-              <span className="inline-flex items-center rounded-full bg-slate-200/70 px-2.5 py-0.5 text-xs font-medium text-slate-700">
-                {category?.nama ?? '-'}
+              <span className="inline-flex items-center rounded-full bg-indigo-50 ring-1 ring-inset ring-indigo-600/20 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
+                {category ? `${category.prefix.replace(/-$/, '')} — ${category.nama}` : '-'}
               </span>
             </div>
 
             <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2.5 text-sm">
               <div>
-                <dt className="text-xs text-slate-500">Merek / Model</dt>
-                <dd className="font-medium text-slate-900">{asset.merekModel || '-'}</dd>
+                <dt className="text-xs text-slate-500">Brand (Merek)</dt>
+                <dd className="font-semibold text-slate-900">{asset.brand || '-'}</dd>
               </div>
               <div>
                 <dt className="text-xs text-slate-500">Serial Number</dt>
@@ -72,29 +82,39 @@ export const AssetDetailModal: React.FC<AssetDetailModalProps> = ({
                   {asset.serialNumber || '-'}
                 </dd>
               </div>
+              <div className="sm:col-span-2">
+                <dt className="text-xs text-slate-500">Type / Specification</dt>
+                <dd className="font-medium text-slate-900">{asset.typeSpec || asset.merekModel || '-'}</dd>
+              </div>
               <div>
-                <dt className="text-xs text-slate-500">Departemen</dt>
-                <dd className="font-medium text-slate-900">
-                  {dept ? `${dept.kode} — ${dept.nama}` : '-'}
+                <dt className="text-xs text-slate-500">Location</dt>
+                <dd className="font-medium text-slate-900 flex items-start gap-1.5">
+                  <MapPin className="h-3.5 w-3.5 text-slate-400 mt-0.5 shrink-0" />
+                  <span>{asset.location || dept?.kode || '-'}</span>
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-slate-500">PIC / Pengguna</dt>
+                <dt className="text-xs text-slate-500">Departemen / PIC</dt>
                 <dd className="font-medium text-slate-900 flex items-center gap-1.5">
-                  <UserIcon className="h-3.5 w-3.5 text-slate-400" />
-                  {asset.picPengguna || '-'}
+                  <UserIcon className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                  <span>
+                    {dept?.kode ?? '-'} • {asset.picPengguna || '-'}
+                  </span>
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-slate-500">Tanggal Beli</dt>
+                <dt className="text-xs text-slate-500">Tanggal Pembelian</dt>
                 <dd className="font-medium text-slate-900 flex items-center gap-1.5">
-                  <Calendar className="h-3.5 w-3.5 text-slate-400" />
+                  <Calendar className="h-3.5 w-3.5 text-slate-400 shrink-0" />
                   {formatDateID(asset.tanggalBeli)}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-slate-500">Terakhir Diperbarui</dt>
-                <dd className="font-medium text-slate-900">{formatDateTimeID(asset.updatedAt)}</dd>
+                <dt className="text-xs text-slate-500">Harga Pembelian</dt>
+                <dd className="font-bold text-emerald-700 flex items-center gap-1.5">
+                  <Banknote className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                  {formatRupiah(asset.hargaPembelian)}
+                </dd>
               </div>
             </dl>
 

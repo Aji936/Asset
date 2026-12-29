@@ -83,11 +83,11 @@ export function exportDatabaseAsSql(db: AppDatabase): void {
   lines.push(
     '',
     '-- Assets',
-    'CREATE TABLE IF NOT EXISTS assets (id VARCHAR(64) PRIMARY KEY, kode_aset VARCHAR(40) UNIQUE, nama_barang VARCHAR(200), kategori_id VARCHAR(64), merek_model VARCHAR(150), serial_number VARCHAR(120), tanggal_beli VARCHAR(20), kondisi VARCHAR(30), status VARCHAR(30), departemen_id VARCHAR(64), pic_pengguna VARCHAR(120), keterangan TEXT, last_pm_date VARCHAR(20), next_pm_date VARCHAR(20), created_at VARCHAR(40), updated_at VARCHAR(40));',
+    'CREATE TABLE IF NOT EXISTS assets (id VARCHAR(64) PRIMARY KEY, code_list VARCHAR(40) UNIQUE, nama_barang VARCHAR(200), kategori_id VARCHAR(64), brand VARCHAR(100), type_spec TEXT, serial_number VARCHAR(120), location VARCHAR(180), tanggal_beli VARCHAR(20), harga_pembelian NUMERIC(18,2), kondisi VARCHAR(30), status VARCHAR(30), departemen_id VARCHAR(64), pic_pengguna VARCHAR(120), keterangan TEXT, last_pm_date VARCHAR(20), next_pm_date VARCHAR(20), created_at VARCHAR(40), updated_at VARCHAR(40));',
   );
   for (const a of db.assets) {
     lines.push(
-      `INSERT INTO assets (id, kode_aset, nama_barang, kategori_id, merek_model, serial_number, tanggal_beli, kondisi, status, departemen_id, pic_pengguna, keterangan, last_pm_date, next_pm_date, created_at, updated_at) VALUES (${sqlVal(a.id)}, ${sqlVal(a.kodeAset)}, ${sqlVal(a.namaBarang)}, ${sqlVal(a.kategoriId)}, ${sqlVal(a.merekModel)}, ${sqlVal(a.serialNumber)}, ${sqlVal(a.tanggalBeli)}, ${sqlVal(a.kondisi)}, ${sqlVal(a.status)}, ${sqlVal(a.departemenId)}, ${sqlVal(a.picPengguna)}, ${sqlVal(a.keterangan)}, ${sqlVal(a.lastPmDate)}, ${sqlVal(a.nextPmDate)}, ${sqlVal(a.createdAt)}, ${sqlVal(a.updatedAt)});`,
+      `INSERT INTO assets (id, code_list, nama_barang, kategori_id, brand, type_spec, serial_number, location, tanggal_beli, harga_pembelian, kondisi, status, departemen_id, pic_pengguna, keterangan, last_pm_date, next_pm_date, created_at, updated_at) VALUES (${sqlVal(a.id)}, ${sqlVal(a.kodeAset)}, ${sqlVal(a.namaBarang)}, ${sqlVal(a.kategoriId)}, ${sqlVal(a.brand)}, ${sqlVal(a.typeSpec)}, ${sqlVal(a.serialNumber)}, ${sqlVal(a.location)}, ${sqlVal(a.tanggalBeli)}, ${Number(a.hargaPembelian ?? 0)}, ${sqlVal(a.kondisi)}, ${sqlVal(a.status)}, ${sqlVal(a.departemenId)}, ${sqlVal(a.picPengguna)}, ${sqlVal(a.keterangan)}, ${sqlVal(a.lastPmDate)}, ${sqlVal(a.nextPmDate)}, ${sqlVal(a.createdAt)}, ${sqlVal(a.updatedAt)});`,
     );
   }
 

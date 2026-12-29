@@ -58,7 +58,9 @@ export const ImportExcelModal: React.FC<ImportExcelModalProps> = ({ open, onClos
     handleClose();
   };
 
-  const validCount = rows.filter((r) => r.namaBarang.trim() !== '').length;
+  const validCount = rows.filter(
+    (r) => (r.namaBarang ?? '').trim() !== '' || (r.brand ?? '').trim() !== '' || (r.typeSpec ?? '').trim() !== '',
+  ).length;
 
   return (
     <Modal
@@ -103,7 +105,7 @@ export const ImportExcelModal: React.FC<ImportExcelModalProps> = ({ open, onClos
                 : 'Klik untuk memilih file Excel (.xlsx / .csv)'}
           </div>
           <div className="text-xs text-slate-500">
-            Kolom wajib: Nama Barang. Kolom opsional: Kategori, Merek/Model, Serial Number, Tanggal Beli, Kondisi, Status, Departemen, PIC/Pengguna, Keterangan.
+            Kolom wajib: Nama Barang atau Brand/Type. Kolom opsional: Code List, Category (11/12/33/44/55), Serial Number, Location, Tanggal Pembelian, Harga Pembelian, Kondisi, Status, PIC.
           </div>
           <input
             type="file"
@@ -141,26 +143,34 @@ export const ImportExcelModal: React.FC<ImportExcelModalProps> = ({ open, onClos
                 <thead className="bg-slate-100 text-slate-600 sticky top-0">
                   <tr>
                     <th className="py-2 px-3">#</th>
-                    <th className="py-2 px-3">Nama Barang</th>
-                    <th className="py-2 px-3">Kategori</th>
-                    <th className="py-2 px-3">Departemen</th>
-                    <th className="py-2 px-3">Status</th>
-                    <th className="py-2 px-3">PIC</th>
+                    <th className="py-2 px-3">Code List</th>
+                    <th className="py-2 px-3">Category</th>
+                    <th className="py-2 px-3">Brand</th>
+                    <th className="py-2 px-3">Type / Spec</th>
+                    <th className="py-2 px-3">Location</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {rows.slice(0, 20).map((r, idx) => (
-                    <tr key={idx} className={!r.namaBarang.trim() ? 'bg-rose-50/60' : ''}>
-                      <td className="py-1.5 px-3 text-slate-400">{idx + 1}</td>
-                      <td className="py-1.5 px-3 font-medium text-slate-900">
-                        {r.namaBarang || <span className="text-rose-600 italic">(Kosong - dilewati)</span>}
-                      </td>
-                      <td className="py-1.5 px-3">{r.kategori || '-'}</td>
-                      <td className="py-1.5 px-3">{r.departemen || '-'}</td>
-                      <td className="py-1.5 px-3">{r.status || 'Tersedia'}</td>
-                      <td className="py-1.5 px-3">{r.picPengguna || '-'}</td>
-                    </tr>
-                  ))}
+                  {rows.slice(0, 20).map((r, idx) => {
+                    const hasName =
+                      (r.namaBarang ?? '').trim() !== '' ||
+                      (r.brand ?? '').trim() !== '' ||
+                      (r.typeSpec ?? '').trim() !== '';
+                    return (
+                      <tr key={idx} className={!hasName ? 'bg-rose-50/60' : ''}>
+                        <td className="py-1.5 px-3 text-slate-400">{idx + 1}</td>
+                        <td className="py-1.5 px-3 font-mono font-semibold">{r.codeList || '(auto)'}</td>
+                        <td className="py-1.5 px-3">{r.kategori || '-'}</td>
+                        <td className="py-1.5 px-3 font-medium text-slate-900">
+                          {r.brand || r.namaBarang || (
+                            <span className="text-rose-600 italic">(Kosong - dilewati)</span>
+                          )}
+                        </td>
+                        <td className="py-1.5 px-3">{r.typeSpec || '-'}</td>
+                        <td className="py-1.5 px-3">{r.location || r.departemen || '-'}</td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

@@ -5,43 +5,55 @@ import type { Asset, Category, Department } from '../types';
 export function downloadAssetImportTemplate(): void {
   const sampleRows = [
     {
+      'Code List': '11-006',
+      Category: '11',
       'Nama Barang': 'Laptop HP ProBook 440 G10',
-      Kategori: 'IT/Komputer',
-      'Merek/Model': 'HP ProBook 440 i5/16GB',
+      Brand: 'HP',
+      'Type / Specification': 'ProBook 440 G10 / Core i5 / 16GB / 512GB SSD',
       'Serial Number': 'HP-440-10099',
-      'Tanggal Beli': '2026-12-01',
+      Location: 'Gedung Kantor Lt. 1 — GA/IT',
+      Departemen: 'GA/IT',
+      'Tanggal Pembelian': '2026-12-01',
+      'Harga Pembelian': 13500000,
       Kondisi: 'Baik',
       Status: 'Tersedia',
-      Departemen: 'GA/IT',
       'PIC/Pengguna': 'Tim GA/IT',
       Keterangan: 'Contoh baris — hapus atau ganti sebelum import',
       'Jadwal PM Berikutnya': '2027-06-01',
     },
     {
-      'Nama Barang': 'Kursi Staff Ergonomis',
-      Kategori: 'Furnitur',
-      'Merek/Model': 'Chitose Staff Mesh',
-      'Serial Number': 'CH-STF-0221',
-      'Tanggal Beli': '2026-11-15',
+      'Code List': '',
+      Category: '55',
+      'Nama Barang': 'Forklift Electric 2.5 Ton',
+      Brand: 'Toyota',
+      'Type / Specification': '8FBE25 / 2.5 Ton / Battery 48V',
+      'Serial Number': 'TY-FL-8891',
+      Location: 'Gudang Bahan Baku',
+      Departemen: 'GA/IT',
+      'Tanggal Pembelian': '2026-10-15',
+      'Harga Pembelian': 320000000,
       Kondisi: 'Baik',
       Status: 'Digunakan',
-      Departemen: 'HRD',
-      'PIC/Pengguna': 'Siti Nurhaliza',
-      Keterangan: 'Ruang HRD Lt. 2',
+      'PIC/Pengguna': 'Operator Gudang',
+      Keterangan: 'Code List kosong akan digenerate otomatis (55-002)',
       'Jadwal PM Berikutnya': '',
     },
   ];
 
   const ws = XLSX.utils.json_to_sheet(sampleRows);
   ws['!cols'] = [
+    { wch: 12 },
+    { wch: 10 },
     { wch: 28 },
-    { wch: 16 },
-    { wch: 24 },
+    { wch: 14 },
+    { wch: 36 },
     { wch: 18 },
+    { wch: 28 },
     { wch: 14 },
+    { wch: 18 },
+    { wch: 16 },
     { wch: 14 },
-    { wch: 14 },
-    { wch: 14 },
+    { wch: 13 },
     { wch: 18 },
     { wch: 34 },
     { wch: 20 },
@@ -71,6 +83,13 @@ function normalizeDateCell(val: unknown): string {
   return str;
 }
 
+function parsePriceCell(val: unknown): number {
+  if (typeof val === 'number' && Number.isFinite(val)) return Math.max(0, val);
+  const cleaned = String(val ?? '').replace(/[^0-9]/g, '');
+  const parsed = Number(cleaned);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
 export async function parseAssetImportFile(file: File): Promise<BulkAssetImportRow[]> {
   const buffer = await file.arrayBuffer();
   const workbook = XLSX.read(buffer, { type: 'array' });
@@ -91,14 +110,20 @@ export async function parseAssetImportFile(file: File): Promise<BulkAssetImportR
   };
 
   return rawRows.map((row) => ({
+    codeList: String(pick(row, ['Code List', 'Kode Aset', 'code_list', 'kodeAset']) ?? ''),
+    kategori: String(pick(row, ['Category', 'Kategori', 'Kategori Aset', 'kategori']) ?? ''),
     namaBarang: String(pick(row, ['Nama Barang', 'nama_barang', 'namaBarang', 'Nama']) ?? ''),
-    kategori: String(pick(row, ['Kategori', 'Kategori Aset', 'kategori']) ?? ''),
-    merekModel: String(pick(row, ['Merek/Model', 'Merek', 'Model', 'merek_model']) ?? ''),
+    brand: String(pick(row, ['Brand', 'Merek', 'brand']) ?? ''),
+    typeSpec: String(
+      pick(row, ['Type / Specification', 'Type/Specification', 'Type', 'Specification', 'Merek/Model', 'type_spec']) ?? '',
+    ),
     serialNumber: String(pick(row, ['Serial Number', 'SN', 'serial_number']) ?? ''),
-    tanggalBeli: normalizeDateCell(pick(row, ['Tanggal Beli', 'tanggal_beli'])),
+    location: String(pick(row, ['Location', 'Lokasi', 'location']) ?? ''),
+    departemen: String(pick(row, ['Departemen', 'Dept', 'departemen']) ?? ''),
+    tanggalBeli: normalizeDateCell(pick(row, ['Tanggal Pembelian', 'Tanggal Beli', 'tanggal_beli'])),
+    hargaPembelian: parsePriceCell(pick(row, ['Harga Pembelian', 'Harga', 'harga_pembelian'])),
     kondisi: String(pick(row, ['Kondisi', 'kondisi']) ?? ''),
     status: String(pick(row, ['Status', 'status']) ?? ''),
-    departemen: String(pick(row, ['Departemen', 'Dept', 'departemen']) ?? ''),
     picPengguna: String(pick(row, ['PIC/Pengguna', 'PIC', 'Pengguna', 'pic']) ?? ''),
     keterangan: String(pick(row, ['Keterangan', 'Catatan', 'keterangan']) ?? ''),
     nextPmDate: normalizeDateCell(pick(row, ['Jadwal PM Berikutnya', 'next_pm_date', 'Next PM'])),
@@ -110,37 +135,46 @@ export function exportAssetsToExcel(
   categories: Category[],
   departments: Department[],
 ): void {
-  const catMap = new Map(categories.map((c) => [c.id, c.nama]));
+  const catMap = new Map(categories.map((c) => [c.id, c]));
   const deptMap = new Map(departments.map((d) => [d.id, d.kode]));
 
-  const rows = assets.map((a, idx) => ({
-    No: idx + 1,
-    'Kode Aset': a.kodeAset,
-    'Nama Barang': a.namaBarang,
-    Kategori: catMap.get(a.kategoriId) ?? '-',
-    'Merek/Model': a.merekModel || '-',
-    'Serial Number': a.serialNumber || '-',
-    'Tanggal Beli': a.tanggalBeli || '-',
-    Kondisi: a.kondisi,
-    Status: a.status,
-    Departemen: deptMap.get(a.departemenId) ?? '-',
-    'PIC/Pengguna': a.picPengguna || '-',
-    'PM Terakhir': a.lastPmDate || '-',
-    'Jadwal PM Berikutnya': a.nextPmDate || '-',
-    Keterangan: a.keterangan || '-',
-  }));
+  const rows = assets.map((a, idx) => {
+    const cat = catMap.get(a.kategoriId);
+    return {
+      No: idx + 1,
+      'Code List': a.kodeAset,
+      Category: cat ? `${cat.prefix.replace(/-$/, '')} - ${cat.nama}` : '-',
+      'Nama Barang': a.namaBarang,
+      Brand: a.brand || '-',
+      'Type / Specification': a.typeSpec || a.merekModel || '-',
+      'Serial Number': a.serialNumber || '-',
+      Location: a.location || '-',
+      Departemen: deptMap.get(a.departemenId) ?? '-',
+      'Tanggal Pembelian': a.tanggalBeli || '-',
+      'Harga Pembelian (Rp)': a.hargaPembelian ?? 0,
+      Kondisi: a.kondisi,
+      Status: a.status,
+      'PIC/Pengguna': a.picPengguna || '-',
+      'PM Terakhir': a.lastPmDate || '-',
+      'Jadwal PM Berikutnya': a.nextPmDate || '-',
+      Keterangan: a.keterangan || '-',
+    };
+  });
 
   const ws = XLSX.utils.json_to_sheet(rows);
   ws['!cols'] = [
     { wch: 5 },
-    { wch: 12 },
-    { wch: 28 },
-    { wch: 16 },
-    { wch: 24 },
-    { wch: 18 },
-    { wch: 13 },
+    { wch: 11 },
+    { wch: 30 },
+    { wch: 26 },
     { wch: 14 },
+    { wch: 34 },
+    { wch: 18 },
+    { wch: 26 },
     { wch: 13 },
+    { wch: 16 },
+    { wch: 18 },
+    { wch: 14 },
     { wch: 13 },
     { wch: 20 },
     { wch: 13 },

@@ -52,6 +52,9 @@ export const QrLabelModal: React.FC<QrLabelModalProps> = ({ open, onClose, asset
           {assets.map((asset) => {
             const dept = getDepartmentById(asset.departemenId);
             const cat = getCategoryById(asset.kategoriId);
+            const shortBrandType = `${asset.brand && asset.brand !== '-' ? asset.brand : ''} ${
+              asset.typeSpec && asset.typeSpec !== '-' ? asset.typeSpec : ''
+            }`.trim();
 
             return (
               <div
@@ -66,8 +69,8 @@ export const QrLabelModal: React.FC<QrLabelModalProps> = ({ open, onClose, asset
                       ASSETFLOW
                     </span>
                   </div>
-                  <span className="text-[10px] font-medium bg-white/15 px-1.5 py-0.5 rounded">
-                    {dept?.kode ?? '-'}
+                  <span className="text-[10px] font-mono font-semibold bg-white/15 px-1.5 py-0.5 rounded">
+                    CAT {cat ? cat.prefix.replace(/-$/, '') : '-'}
                   </span>
                 </div>
 
@@ -80,11 +83,11 @@ export const QrLabelModal: React.FC<QrLabelModalProps> = ({ open, onClose, asset
                     <div className="font-mono text-sm font-bold text-slate-900 tracking-tight leading-none">
                       {asset.kodeAset}
                     </div>
-                    <div className="text-xs font-semibold text-slate-800 line-clamp-2 leading-snug">
-                      {asset.namaBarang}
-                    </div>
-                    <div className="text-[10px] text-slate-500 truncate">
+                    <div className="text-[10px] font-semibold text-blue-700 truncate">
                       {cat?.nama ?? '-'}
+                    </div>
+                    <div className="text-xs font-semibold text-slate-800 line-clamp-2 leading-snug">
+                      {shortBrandType || asset.namaBarang}
                     </div>
                     <div className="text-[10px] text-slate-500 font-mono truncate">
                       SN: {asset.serialNumber || '-'}
@@ -93,9 +96,9 @@ export const QrLabelModal: React.FC<QrLabelModalProps> = ({ open, onClose, asset
                 </div>
 
                 {/* Footer */}
-                <div className="px-3 py-1.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-[10px] text-slate-500">
-                  <span>Inventaris Kantor</span>
-                  <span className="font-medium text-slate-700">{asset.picPengguna || '-'}</span>
+                <div className="px-3 py-1.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2 text-[10px] text-slate-500">
+                  <span className="truncate">{asset.location || dept?.kode || '-'}</span>
+                  <span className="font-semibold text-slate-700 shrink-0">{dept?.kode ?? '-'}</span>
                 </div>
               </div>
             );

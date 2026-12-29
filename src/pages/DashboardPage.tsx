@@ -45,9 +45,17 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
 
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('ALL');
-  const [departmentFilter, setDepartmentFilter] = useState('ALL');
+  const [locationFilter, setLocationFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState<AssetStatus | 'ALL'>('ALL');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+
+  const uniqueLocations = useMemo(() => {
+    const set = new Set<string>();
+    for (const a of db.assets) {
+      if (a.location && a.location.trim() && a.location !== '-') set.add(a.location.trim());
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [db.assets]);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingAsset, setEditingAsset] = useState<Asset | null>(null);
@@ -73,7 +81,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
     const q = search.trim().toLowerCase();
     return db.assets.filter((asset) => {
       if (categoryFilter !== 'ALL' && asset.kategoriId !== categoryFilter) return false;
-      if (departmentFilter !== 'ALL' && asset.departemenId !== departmentFilter) return false;
+      if (locationFilter !== 'ALL' && (asset.location || '').trim() !== locationFilter) return false;
       if (statusFilter !== 'ALL' && asset.status !== statusFilter) return false;
       if (!q) return true;
       const cat = getCategoryById(asset.kategoriId)?.nama ?? '';
@@ -81,14 +89,16 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
       return (
         asset.kodeAset.toLowerCase().includes(q) ||
         asset.namaBarang.toLowerCase().includes(q) ||
-        asset.merekModel.toLowerCase().includes(q) ||
+        (asset.brand ?? '').toLowerCase().includes(q) ||
+        (asset.typeSpec ?? '').toLowerCase().includes(q) ||
+        (asset.location ?? '').toLowerCase().includes(q) ||
         asset.serialNumber.toLowerCase().includes(q) ||
         asset.picPengguna.toLowerCase().includes(q) ||
         cat.toLowerCase().includes(q) ||
         dept.toLowerCase().includes(q)
       );
     });
-  }, [db.assets, search, categoryFilter, departmentFilter, statusFilter, getCategoryById, getDepartmentById]);
+  }, [db.assets, search, categoryFilter, locationFilter, statusFilter, getCategoryById, getDepartmentById]);
 
   const allFilteredSelected =
     filteredAssets.length > 0 && filteredAssets.every((a) => selectedIds.includes(a.id));
@@ -138,14 +148,14 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
   const handleResetFilters = () => {
     setSearch('');
     setCategoryFilter('ALL');
-    setDepartmentFilter('ALL');
+    setLocationFilter('ALL');
     setStatusFilter('ALL');
   };
 
   const hasActiveFilters =
     search.trim() !== '' ||
     categoryFilter !== 'ALL' ||
-    departmentFilter !== 'ALL' ||
+    locationFilter !== 'ALL' ||
     statusFilter !== 'ALL';
 
   const statCards = [
@@ -290,26 +300,26 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
                 className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none"
-                aria-label="Filter Kategori"
+                aria-label="Filter Category"
               >
-                <option value="ALL">Semua Kategori</option>
+                <option value="ALL">Semua Category</option>
                 {db.categories.map((cat) => (
                   <option key={cat.id} value={cat.id}>
-                    {cat.nama}
+                    {cat.prefix.replace(/-$/, '')} — {cat.nama}
                   </option>
                 ))}
               </select>
 
               <select
-                value={departmentFilter}
-                onChange={(e) => setDepartmentFilter(e.target.value)}
-                className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none"
-                aria-label="Filter Departemen"
+                value={locationFilter}
+                onChange={(e) => setLocationFilter(e.target.value)}
+                className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none max-w-[240px]"
+                aria-label="Filter Location"
               >
-                <option value="ALL">Semua Departemen</option>
-                {db.departments.map((dept) => (
-                  <option key={dept.id} value={dept.id}>
-                    {dept.kode}
+                <option value="ALL">Semua Location</option>
+                {uniqueLocations.map((loc) => (
+                  <option key={loc} value={loc}>
+                    {loc}
                   </option>
                 ))}
               </select>
@@ -407,11 +417,11 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                     />
                   </th>
                 )}
-                <th className="py-3 px-4 font-semibold">Kode Aset</th>
-                <th className="py-3 px-4 font-semibold">Nama Barang & Merek</th>
-                <th className="py-3 px-4 font-semibold">Kategori</th>
-                <th className="py-3 px-4 font-semibold">Departemen / PIC</th>
-                <th className="py-3 px-4 font-semibold">Kondisi</th>
+                <th className="py-3 px-4 font-semibold">Code List</th>
+                <th className="py-3 px-4 font-semibold">Category</th>
+                <th className="py-3 px-4 font-semibold">Brand</th>
+                <th className="py-3 px-4 font-semibold">Type / Specification</th>
+                <th className="py-3 px-4 font-semibold">Location</th>
                 <th className="py-3 px-4 font-semibold">Status</th>
                 <th className="py-3 px-4 font-semibold text-right">Aksi</th>
               </tr>
@@ -459,24 +469,34 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                           {asset.kodeAset}
                         </button>
                       </td>
-                      <td className="py-3.5 px-4 min-w-[200px]">
-                        <div className="font-semibold text-slate-900">{asset.namaBarang}</div>
-                        <div className="text-xs text-slate-500">
-                          {asset.merekModel} • SN: <span className="font-mono">{asset.serialNumber}</span>
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <span className="inline-flex items-center rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-700 mr-1.5">
+                          {cat ? cat.prefix.replace(/-$/, '') : '-'}
+                        </span>
+                        <span className="text-xs text-slate-700">{cat?.nama ?? '-'}</span>
+                      </td>
+                      <td className="py-3.5 px-4 whitespace-nowrap font-semibold text-slate-900">
+                        {asset.brand || '-'}
+                      </td>
+                      <td className="py-3.5 px-4 min-w-[200px] max-w-[280px]">
+                        <div className="text-sm font-medium text-slate-900 truncate" title={asset.typeSpec || asset.namaBarang}>
+                          {asset.typeSpec || asset.merekModel || '-'}
+                        </div>
+                        <div className="text-xs text-slate-500 truncate">{asset.namaBarang}</div>
+                      </td>
+                      <td className="py-3.5 px-4 min-w-[170px] max-w-[230px]">
+                        <div className="text-xs font-semibold text-slate-800 truncate" title={asset.location || dept?.kode}>
+                          {asset.location || dept?.kode || '-'}
+                        </div>
+                        <div className="text-[11px] text-slate-500 truncate">
+                          {dept?.kode ?? '-'} • {asset.picPengguna || '-'}
                         </div>
                       </td>
-                      <td className="py-3.5 px-4 whitespace-nowrap text-slate-700">
-                        {cat?.nama ?? '-'}
-                      </td>
                       <td className="py-3.5 px-4 whitespace-nowrap">
-                        <div className="font-semibold text-slate-800">{dept?.kode ?? '-'}</div>
-                        <div className="text-xs text-slate-500">{asset.picPengguna || '-'}</div>
-                      </td>
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <ConditionBadge condition={asset.kondisi} />
-                      </td>
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <StatusBadge status={asset.status} />
+                        <div className="flex flex-col items-start gap-1">
+                          <StatusBadge status={asset.status} />
+                          <ConditionBadge condition={asset.kondisi} />
+                        </div>
                       </td>
                       <td className="py-3.5 px-4 whitespace-nowrap text-right">
                         <div className="inline-flex items-center justify-end gap-1">
@@ -540,22 +560,27 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                 <div key={asset.id} className="p-4 space-y-2.5">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <span className="inline-block font-mono text-xs font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md mb-1">
-                        {asset.kodeAset}
-                      </span>
+                      <div className="flex items-center gap-1.5 mb-1">
+                        <span className="inline-block font-mono text-xs font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md">
+                          {asset.kodeAset}
+                        </span>
+                        <span className="inline-block text-[10px] font-semibold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded">
+                          {cat ? `${cat.prefix.replace(/-$/, '')} - ${cat.nama}` : '-'}
+                        </span>
+                      </div>
                       <h3 className="font-semibold text-slate-900 text-sm leading-snug">
-                        {asset.namaBarang}
+                        {asset.brand || '-'} — {asset.namaBarang}
                       </h3>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        {asset.merekModel} • {cat?.nama ?? '-'}
+                      <p className="text-xs text-slate-500 mt-0.5 line-clamp-1">
+                        {asset.typeSpec || asset.merekModel || '-'}
                       </p>
                     </div>
                     <StatusBadge status={asset.status} />
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
-                    <span>
-                      <strong>{dept?.kode ?? '-'}</strong> • PIC: {asset.picPengguna || '-'}
+                    <span className="truncate max-w-[70%]">
+                      <strong>{asset.location || dept?.kode || '-'}</strong>
                     </span>
                     <ConditionBadge condition={asset.kondisi} />
                   </div>

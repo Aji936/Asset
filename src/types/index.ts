@@ -33,12 +33,16 @@ export type AssetStatus = 'Tersedia' | 'Digunakan' | 'Maintenance' | 'Disposed';
 
 export interface Asset {
   id: string;
-  kodeAset: string; // auto-generated: e.g. IT-0001
+  kodeAset: string; // Code List: e.g. 11-001 (auto-generated, editable by Admin)
   namaBarang: string;
   kategoriId: string;
-  merekModel: string;
+  brand: string; // Merek barang
+  typeSpec: string; // Type / Specification teknis
+  merekModel: string; // backward compatibility display (brand + typeSpec)
   serialNumber: string;
+  location: string; // Lokasi penempatan / gedung / departemen
   tanggalBeli: string; // YYYY-MM-DD
+  hargaPembelian: number; // Nominal Rupiah
   kondisi: AssetCondition;
   status: AssetStatus;
   departemenId: string;

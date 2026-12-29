@@ -9,11 +9,11 @@ export function normalizePrefix(raw: string): string {
     .toUpperCase()
     .replace(/[^A-Z0-9-]/g, '')
     .replace(/-+$/g, '');
-  return cleaned ? `${cleaned}-` : 'AST-';
+  return cleaned ? `${cleaned}-` : '11-';
 }
 
 export function generateNextAssetCode(category: Category | undefined, assets: Asset[]): string {
-  const prefix = category ? normalizePrefix(category.prefix) : 'AST-';
+  const prefix = category ? normalizePrefix(category.prefix) : '11-';
   let maxNumber = 0;
 
   for (const asset of assets) {
@@ -26,7 +26,18 @@ export function generateNextAssetCode(category: Category | undefined, assets: As
     }
   }
 
-  return `${prefix}${String(maxNumber + 1).padStart(4, '0')}`;
+  return `${prefix}${String(maxNumber + 1).padStart(3, '0')}`;
+}
+
+export function formatRupiah(amount: number | undefined | null): string {
+  const num = Number(amount ?? 0);
+  if (!Number.isFinite(num) || num <= 0) return 'Rp 0';
+  return new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(num);
 }
 
 export function formatDateID(isoOrDate: string): string {
