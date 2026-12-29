@@ -34,7 +34,7 @@ export const AssetDetailModal: React.FC<AssetDetailModalProps> = ({
   onStartPm,
   onReportDamage,
 }) => {
-  const { db, isAdmin, getCategoryById, getDepartmentById } = useApp();
+  const { db, canInputEdit, getCategoryById, getDepartmentById } = useApp();
 
   const assetLogs = useMemo(() => {
     if (!asset) return [];
@@ -142,7 +142,7 @@ export const AssetDetailModal: React.FC<AssetDetailModalProps> = ({
               Lapor Kerusakan
             </button>
           )}
-          {isAdmin && onStartPm && (
+          {canInputEdit && onStartPm && (
             <button
               type="button"
               onClick={() => {
@@ -155,7 +155,7 @@ export const AssetDetailModal: React.FC<AssetDetailModalProps> = ({
               Checklist PM
             </button>
           )}
-          {isAdmin && onPrintLabel && (
+          {canInputEdit && onPrintLabel && (
             <button
               type="button"
               onClick={() => {
@@ -168,7 +168,7 @@ export const AssetDetailModal: React.FC<AssetDetailModalProps> = ({
               Cetak Label QR
             </button>
           )}
-          {isAdmin && onEdit && (
+          {canInputEdit && onEdit && (
             <button
               type="button"
               onClick={() => {
@@ -178,7 +178,7 @@ export const AssetDetailModal: React.FC<AssetDetailModalProps> = ({
               className="inline-flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 px-3.5 py-2 text-sm font-semibold text-white cursor-pointer"
             >
               <Edit3 className="h-4 w-4" />
-              Edit Aset
+              Edit Data
             </button>
           )}
         </div>

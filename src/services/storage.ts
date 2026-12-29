@@ -1,7 +1,7 @@
 import { SEED_DATA } from '../data/seed';
 import type { AppDatabase } from '../types';
 
-const DB_KEY = 'assetflow_inventory_db_v2';
+const DB_KEY = 'assetflow_inventory_db_v3';
 const SESSION_KEY = 'assetflow_session_user_id_v1';
 
 export function loadDatabase(): AppDatabase {

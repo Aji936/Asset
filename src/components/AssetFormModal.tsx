@@ -9,6 +9,7 @@ interface AssetFormModalProps {
   open: boolean;
   onClose: () => void;
   editingAsset: Asset | null;
+  initialCode?: string;
 }
 
 const CONDITIONS: AssetCondition[] = ['Baik', 'Rusak Ringan', 'Rusak Berat'];
@@ -18,6 +19,7 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
   open,
   onClose,
   editingAsset,
+  initialCode,
 }) => {
   const { db, addAsset, updateAsset, previewNextAssetCode } = useApp();
 
@@ -64,7 +66,7 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
     } else {
       const firstCat = db.categories[0]?.id ?? '';
       setForm({
-        kodeAset: previewNextAssetCode(firstCat),
+        kodeAset: initialCode?.trim() || previewNextAssetCode(firstCat),
         namaBarang: '',
         kategoriId: firstCat,
         brand: '',
@@ -81,7 +83,7 @@ export const AssetFormModal: React.FC<AssetFormModalProps> = ({
         catatanPerubahan: '',
       });
     }
-  }, [open, editingAsset, db.categories, db.departments, previewNextAssetCode]);
+  }, [open, editingAsset, initialCode, db.categories, db.departments, previewNextAssetCode]);
 
   const handleCategoryChange = (newCatId: string) => {
     setForm((f) => ({

@@ -18,7 +18,7 @@ import { exportPmChecklistToPdf } from '../utils/pdf';
 import { computePmStatus, isItCategory } from '../utils/pm';
 
 export const MaintenancePage: React.FC = () => {
-  const { db, isAdmin, getCategoryById, getDepartmentById, updateAssetPmSchedule } = useApp();
+  const { db, canInputEdit, getCategoryById, getDepartmentById, updateAssetPmSchedule } = useApp();
 
   const [tab, setTab] = useState<'schedule' | 'history'>('schedule');
   const [onlyIt, setOnlyIt] = useState(true);
@@ -264,7 +264,7 @@ export const MaintenancePage: React.FC = () => {
                               PDF
                             </button>
                           )}
-                          {isAdmin && (
+                          {canInputEdit && (
                             <>
                               <button
                                 type="button"

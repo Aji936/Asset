@@ -87,6 +87,10 @@ interface AppContextValue {
   db: AppDatabase;
   currentUser: User | null;
   isAdmin: boolean;
+  isOperator: boolean;
+  canInputEdit: boolean; // admin & operator
+  canDelete: boolean; // admin only
+  canManageMaster: boolean; // admin only
   toasts: ToastMessage[];
   dismissToast: (id: string) => void;
   notify: (message: string, type?: ToastMessage['type']) => void;
@@ -139,6 +143,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [db.users, sessionUserId]);
 
   const isAdmin = currentUser?.role === 'admin';
+  const isOperator = currentUser?.role === 'operator';
+  const canInputEdit = isAdmin || isOperator;
+  const canDelete = isAdmin;
+  const canManageMaster = isAdmin;
 
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -221,7 +229,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Assets CRUD
   const addAsset = useCallback(
     (input: AssetInput): ActionResult => {
-      if (!isAdmin) return { ok: false, error: 'Hanya Admin (GA/IT) yang dapat menambah aset.' };
+      if (!canInputEdit) return { ok: false, error: 'Akses ditolak: Viewer tidak dapat menambah aset baru.' };
       if (!input.namaBarang.trim()) return { ok: false, error: 'Nama barang wajib diisi.' };
       const cat = db.categories.find((c) => c.id === input.kategoriId);
       if (!cat) return { ok: false, error: 'Kategori aset tidak valid.' };
@@ -279,12 +287,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       notify(`Aset ${newAsset.kodeAset} berhasil ditambahkan.`);
       return { ok: true };
     },
-    [db.assets, db.categories, db.departments, isAdmin, makeLog, notify],
+    [db.assets, db.categories, db.departments, canInputEdit, makeLog, notify],
   );
 
   const updateAsset = useCallback(
     (id: string, input: AssetInput): ActionResult => {
-      if (!isAdmin) return { ok: false, error: 'Hanya Admin (GA/IT) yang dapat mengubah aset.' };
+      if (!canInputEdit) return { ok: false, error: 'Akses ditolak: Viewer tidak dapat mengubah data aset.' };
       const existing = db.assets.find((a) => a.id === id);
       if (!existing) return { ok: false, error: 'Data aset tidak ditemukan.' };
 
@@ -404,7 +412,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       notify(`Aset ${updated.kodeAset} berhasil diperbarui.`);
       return { ok: true };
     },
-    [db.assets, db.departments, isAdmin, makeLog, notify],
+    [db.assets, db.departments, canInputEdit, makeLog, notify],
   );
 
   const deleteAsset = useCallback(
@@ -559,7 +567,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Preventive Maintenance
   const addPmRecord = useCallback(
     (input: PmRecordInput) => {
-      if (!isAdmin) return { ok: false, error: 'Hanya Admin (GA/IT) yang dapat menyimpan checklist PM.' };
+      if (!canInputEdit) return { ok: false, error: 'Akses ditolak: hanya Admin & Operator yang dapat mengisi checklist PM.' };
       const asset = db.assets.find((a) => a.id === input.assetId);
       if (!asset) return { ok: false, error: 'Aset tidak ditemukan.' };
       const tanggalPm = input.tanggalPm || new Date().toISOString().slice(0, 10);
@@ -620,12 +628,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       notify(`Checklist PM untuk ${asset.kodeAset} tersimpan. Jadwal berikutnya: ${nextPmDate}.`);
       return { ok: true, record: newRecord };
     },
-    [currentUser, db.assets, isAdmin, makeLog, notify],
+    [currentUser, db.assets, canInputEdit, makeLog, notify],
   );
 
   const updateAssetPmSchedule = useCallback(
     (assetId: string, nextPmDate: string): ActionResult => {
-      if (!isAdmin) return { ok: false, error: 'Akses ditolak.' };
+      if (!canInputEdit) return { ok: false, error: 'Akses ditolak.' };
       if (!nextPmDate) return { ok: false, error: 'Tanggal jadwal PM tidak valid.' };
       const asset = db.assets.find((a) => a.id === assetId);
       if (!asset) return { ok: false, error: 'Aset tidak ditemukan.' };
@@ -644,7 +652,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       notify(`Jadwal PM ${asset.kodeAset} diperbarui ke ${nextPmDate}.`);
       return { ok: true };
     },
-    [db.assets, isAdmin, makeLog, notify],
+    [db.assets, canInputEdit, makeLog, notify],
   );
 
   const reportAssetDamage = useCallback(
@@ -903,6 +911,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       db,
       currentUser,
       isAdmin,
+      isOperator,
+      canInputEdit,
+      canDelete,
+      canManageMaster,
       toasts,
       dismissToast,
       notify,
@@ -934,6 +946,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       db,
       currentUser,
       isAdmin,
+      isOperator,
+      canInputEdit,
+      canDelete,
+      canManageMaster,
       toasts,
       dismissToast,
       notify,

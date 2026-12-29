@@ -41,7 +41,7 @@ const STATUS_FILTERS: Array<AssetStatus | 'ALL'> = [
 ];
 
 export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
-  const { db, isAdmin, deleteAsset, getCategoryById, getDepartmentById } = useApp();
+  const { db, canInputEdit, canDelete, canManageMaster, deleteAsset, getCategoryById, getDepartmentById } = useApp();
 
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('ALL');
@@ -115,11 +115,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
     setSelectedIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
     );
-  };
-
-  const handleOpenAdd = () => {
-    setEditingAsset(null);
-    setFormOpen(true);
   };
 
   const handleOpenEdit = (asset: Asset) => {
@@ -206,9 +201,11 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
             Dashboard & Inventaris Aset
           </h1>
           <p className="text-sm text-slate-500 mt-0.5">
-            {isAdmin
-              ? 'Kelola data aset, pantau status, dan cetak label QR Code.'
-              : 'Lihat daftar aset inventaris, detail barang, dan scan QR Code.'}
+            {canManageMaster
+              ? 'Kelola data aset, pantau status, import/export, dan cetak label QR Code.'
+              : canInputEdit
+                ? 'Input aset baru, perbarui data aset, scan barcode/QR, dan isi checklist PM.'
+                : 'Lihat daftar aset inventaris, detail barang, dan scan barcode/QR.'}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -218,9 +215,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
             className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-700 shadow-xs transition-colors cursor-pointer"
           >
             <QrCode className="h-4 w-4 text-blue-600" />
-            Scan QR
+            Scan Barcode/QR
           </button>
-          {isAdmin && (
+          {canManageMaster && (
             <button
               type="button"
               onClick={() => setImportOpen(true)}
@@ -230,7 +227,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
               Import Excel
             </button>
           )}
-          {isAdmin && selectedIds.length > 0 && (
+          {canInputEdit && selectedIds.length > 0 && (
             <button
               type="button"
               onClick={handlePrintSelected}
@@ -240,14 +237,14 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
               Cetak Label ({selectedIds.length})
             </button>
           )}
-          {isAdmin && (
+          {canInputEdit && (
             <button
               type="button"
-              onClick={handleOpenAdd}
+              onClick={() => onNavigate('new-asset')}
               className="inline-flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors cursor-pointer"
             >
               <Plus className="h-4 w-4" />
-              Tambah Aset
+              Input Aset Baru
             </button>
           )}
         </div>
@@ -357,7 +354,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
               )}
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              {filteredAssets.length > 0 && (
+              {canManageMaster && filteredAssets.length > 0 && (
                 <>
                   <button
                     type="button"
@@ -387,7 +384,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                   </button>
                 </>
               )}
-              {isAdmin && filteredAssets.length > 0 && (
+              {canInputEdit && filteredAssets.length > 0 && (
                 <button
                   type="button"
                   onClick={() => setLabelAssets(filteredAssets)}
@@ -406,7 +403,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
           <table className="w-full text-sm text-left">
             <thead className="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
               <tr>
-                {isAdmin && (
+                {canInputEdit && (
                   <th className="py-3 pl-4 pr-2 w-10">
                     <input
                       type="checkbox"
@@ -430,7 +427,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
               {filteredAssets.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={isAdmin ? 8 : 7}
+                    colSpan={canInputEdit ? 8 : 7}
                     className="py-12 text-center text-sm text-slate-500"
                   >
                     Tidak ada data aset yang sesuai dengan pencarian atau filter.
@@ -449,7 +446,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                         checked && 'bg-blue-50/40',
                       )}
                     >
-                      {isAdmin && (
+                      {canInputEdit && (
                         <td className="py-3.5 pl-4 pr-2">
                           <input
                             type="checkbox"
@@ -508,7 +505,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                           >
                             <Eye className="h-4 w-4" />
                           </button>
-                          {isAdmin && (
+                          {canInputEdit && (
                             <>
                               <button
                                 type="button"
@@ -526,15 +523,17 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                               >
                                 <Edit3 className="h-4 w-4" />
                               </button>
-                              <button
-                                type="button"
-                                onClick={() => handleDelete(asset)}
-                                className="p-1.5 rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-700 cursor-pointer"
-                                title="Hapus Aset"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </button>
                             </>
+                          )}
+                          {canDelete && (
+                            <button
+                              type="button"
+                              onClick={() => handleDelete(asset)}
+                              className="p-1.5 rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-700 cursor-pointer"
+                              title="Hapus Aset"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
                           )}
                         </div>
                       </td>
@@ -594,7 +593,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                       <Eye className="h-3.5 w-3.5" />
                       Detail
                     </button>
-                    {isAdmin && (
+                    {canInputEdit && (
                       <>
                         <button
                           type="button"
@@ -612,15 +611,17 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                           <Edit3 className="h-3.5 w-3.5" />
                           Edit
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(asset)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs font-medium text-rose-700 cursor-pointer"
-                          aria-label="Hapus"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
                       </>
+                    )}
+                    {canDelete && (
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(asset)}
+                        className="inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs font-medium text-rose-700 cursor-pointer"
+                        aria-label="Hapus"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
                     )}
                   </div>
                 </div>
@@ -643,10 +644,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
       <AssetDetailModal
         asset={detailAsset}
         onClose={() => setDetailAsset(null)}
-        onEdit={isAdmin ? handleOpenEdit : undefined}
-        onPrintLabel={isAdmin ? (a) => setLabelAssets([a]) : undefined}
-        onStartPm={isAdmin ? (a) => setPmAsset(a) : undefined}
-        onReportDamage={(a) => setDamageAsset(a)}
+        onEdit={canInputEdit ? handleOpenEdit : undefined}
+        onPrintLabel={canInputEdit ? (a) => setLabelAssets([a]) : undefined}
+        onStartPm={canInputEdit ? (a) => setPmAsset(a) : undefined}
+        onReportDamage={canInputEdit ? (a) => setDamageAsset(a) : undefined}
       />
 
       <ImportExcelModal open={importOpen} onClose={() => setImportOpen(false)} />

@@ -55,18 +55,28 @@ export const ConditionBadge: React.FC<{ condition: AssetCondition; className?: s
   );
 };
 
-export const RoleBadge: React.FC<{ role: UserRole }> = ({ role }) => (
-  <span
-    className={cn(
-      'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset whitespace-nowrap',
-      role === 'admin'
-        ? 'bg-indigo-50 text-indigo-700 ring-indigo-600/20'
-        : 'bg-slate-100 text-slate-700 ring-slate-500/20',
-    )}
-  >
-    {role === 'admin' ? 'Admin (GA/IT)' : 'User'}
-  </span>
-);
+export const RoleBadge: React.FC<{ role: UserRole }> = ({ role }) => {
+  const styles: Record<UserRole, string> = {
+    admin: 'bg-indigo-50 text-indigo-700 ring-indigo-600/20',
+    operator: 'bg-cyan-50 text-cyan-800 ring-cyan-600/20',
+    viewer: 'bg-slate-100 text-slate-700 ring-slate-500/20',
+  };
+  const labels: Record<UserRole, string> = {
+    admin: 'Admin',
+    operator: 'Operator / Staff',
+    viewer: 'Viewer',
+  };
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset whitespace-nowrap',
+        styles[role] ?? styles.viewer,
+      )}
+    >
+      {labels[role] ?? role}
+    </span>
+  );
+};
 
 export const LogActionBadge: React.FC<{ action: AssetLogAction }> = ({ action }) => {
   const styles: Record<AssetLogAction, string> = {

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   Building2,
   ClipboardCheck,
+  ClipboardPlus,
   Database,
   History,
   LayoutDashboard,
@@ -31,12 +32,14 @@ interface NavItem {
   shortLabel: string;
   icon: React.FC<{ className?: string }>;
   adminOnly?: boolean;
+  editorOnly?: boolean; // admin & operator
 }
 
 const NAV_ITEMS: NavItem[] = [
   { id: 'dashboard', label: 'Dashboard & Aset', shortLabel: 'Aset', icon: LayoutDashboard },
+  { id: 'new-asset', label: 'Input Aset Baru', shortLabel: 'Input', icon: ClipboardPlus, editorOnly: true },
   { id: 'maintenance', label: 'Maintenance / PM', shortLabel: 'PM', icon: ClipboardCheck },
-  { id: 'scan', label: 'Scan QR Code', shortLabel: 'Scan QR', icon: QrCode },
+  { id: 'scan', label: 'Scan Barcode / QR', shortLabel: 'Scan', icon: QrCode },
   { id: 'logs', label: 'Riwayat Aset', shortLabel: 'Riwayat', icon: History },
   { id: 'categories', label: 'Kategori Aset', shortLabel: 'Kategori', icon: Tags, adminOnly: true },
   { id: 'departments', label: 'Departemen', shortLabel: 'Dept.', icon: Building2, adminOnly: true },
@@ -45,11 +48,13 @@ const NAV_ITEMS: NavItem[] = [
 ];
 
 export const Layout: React.FC<LayoutProps> = ({ currentPage, onNavigate, children }) => {
-  const { currentUser, isAdmin, logout, resetDemoData } = useApp();
+  const { currentUser, isAdmin, canInputEdit, logout, resetDemoData } = useApp();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const visibleItems = NAV_ITEMS.filter((item) => !item.adminOnly || isAdmin);
-  const mobileBottomItems = visibleItems.slice(0, isAdmin ? 4 : 3);
+  const visibleItems = NAV_ITEMS.filter(
+    (item) => (!item.adminOnly || isAdmin) && (!item.editorOnly || canInputEdit),
+  );
+  const mobileBottomItems = visibleItems.slice(0, 4);
 
   const handleSelect = (id: PageRoute) => {
     onNavigate(id);
@@ -181,6 +186,17 @@ export const Layout: React.FC<LayoutProps> = ({ currentPage, onNavigate, childre
           </div>
         </div>
         <div className="flex items-center gap-1.5">
+          {canInputEdit && (
+            <button
+              type="button"
+              onClick={() => handleSelect('new-asset')}
+              className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 px-2.5 py-1.5 text-xs font-semibold text-white cursor-pointer"
+              aria-label="Input Aset Baru"
+            >
+              <ClipboardPlus className="h-3.5 w-3.5" />
+              Input
+            </button>
+          )}
           <button
             type="button"
             onClick={() => handleSelect('scan')}

@@ -118,33 +118,46 @@ export const LoginPage: React.FC = () => {
           {/* Demo accounts */}
           <div className="mt-6 pt-5 border-t border-slate-100">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2.5">
-              Akun Demo Cepat
+              Akun Demo Cepat (3 Level RBAC)
             </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <button
                 type="button"
                 onClick={() => fillDemo('admin@kantor.id', 'admin123')}
-                className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-200 p-2.5 text-left transition-colors cursor-pointer"
+                className="flex flex-col gap-0.5 rounded-xl border border-indigo-200 bg-indigo-50/50 hover:bg-indigo-50 p-2.5 text-left transition-colors cursor-pointer"
               >
-                <ShieldCheck className="h-4 w-4 text-indigo-600 mt-0.5 shrink-0" />
-                <div className="min-w-0">
-                  <div className="text-xs font-semibold text-slate-900">Admin (GA/IT)</div>
-                  <div className="text-[11px] text-slate-500 truncate">admin@kantor.id</div>
-                  <div className="text-[10px] font-mono text-slate-400">pass: admin123</div>
+                <div className="flex items-center gap-1.5">
+                  <ShieldCheck className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
+                  <span className="text-xs font-bold text-indigo-900">Admin</span>
                 </div>
+                <div className="text-[10px] text-slate-600 truncate">admin@kantor.id</div>
+                <div className="text-[10px] font-mono text-slate-400">admin123</div>
               </button>
 
               <button
                 type="button"
-                onClick={() => fillDemo('user@kantor.id', 'user123')}
-                className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-200 p-2.5 text-left transition-colors cursor-pointer"
+                onClick={() => fillDemo('operator@kantor.id', 'operator123')}
+                className="flex flex-col gap-0.5 rounded-xl border border-cyan-200 bg-cyan-50/50 hover:bg-cyan-50 p-2.5 text-left transition-colors cursor-pointer"
               >
-                <UserIcon className="h-4 w-4 text-slate-600 mt-0.5 shrink-0" />
-                <div className="min-w-0">
-                  <div className="text-xs font-semibold text-slate-900">User (View)</div>
-                  <div className="text-[11px] text-slate-500 truncate">user@kantor.id</div>
-                  <div className="text-[10px] font-mono text-slate-400">pass: user123</div>
+                <div className="flex items-center gap-1.5">
+                  <UserIcon className="h-3.5 w-3.5 text-cyan-700 shrink-0" />
+                  <span className="text-xs font-bold text-cyan-900">Operator</span>
                 </div>
+                <div className="text-[10px] text-slate-600 truncate">operator@kantor.id</div>
+                <div className="text-[10px] font-mono text-slate-400">operator123</div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => fillDemo('viewer@kantor.id', 'viewer123')}
+                className="flex flex-col gap-0.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 p-2.5 text-left transition-colors cursor-pointer"
+              >
+                <div className="flex items-center gap-1.5">
+                  <Eye className="h-3.5 w-3.5 text-slate-600 shrink-0" />
+                  <span className="text-xs font-bold text-slate-800">Viewer</span>
+                </div>
+                <div className="text-[10px] text-slate-600 truncate">viewer@kantor.id</div>
+                <div className="text-[10px] font-mono text-slate-400">viewer123</div>
               </button>
             </div>
           </div>

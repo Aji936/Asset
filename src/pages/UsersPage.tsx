@@ -16,7 +16,7 @@ export const UsersPage: React.FC = () => {
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState<UserRole>('user');
+  const [role, setRole] = useState<UserRole>('viewer');
   const [departemenId, setDepartemenId] = useState(db.departments[0]?.id ?? '');
 
   const openAdd = () => {
@@ -25,7 +25,7 @@ export const UsersPage: React.FC = () => {
     setUsername('');
     setEmail('');
     setPassword('');
-    setRole('user');
+    setRole('viewer');
     setDepartemenId(db.departments[0]?.id ?? '');
     setShowPass(false);
     setError('');
@@ -201,8 +201,9 @@ export const UsersPage: React.FC = () => {
                 onChange={(e) => setRole(e.target.value as UserRole)}
                 className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none"
               >
-                <option value="user">User (View Only)</option>
-                <option value="admin">Admin (GA/IT)</option>
+                <option value="viewer">Viewer (View Only)</option>
+                <option value="operator">Operator / Staff (Input &amp; Edit)</option>
+                <option value="admin">Admin (Akses Penuh)</option>
               </select>
             </div>
           </div>

@@ -9,23 +9,25 @@ import { DepartmentsPage } from './pages/DepartmentsPage';
 import { LoginPage } from './pages/LoginPage';
 import { LogsPage } from './pages/LogsPage';
 import { MaintenancePage } from './pages/MaintenancePage';
+import { NewAssetPage } from './pages/NewAssetPage';
 import { ScanQrPage } from './pages/ScanQrPage';
 import { UsersPage } from './pages/UsersPage';
 import type { PageRoute } from './types';
 
 const AppShell: React.FC = () => {
-  const { currentUser, isAdmin } = useApp();
+  const { currentUser, isAdmin, canInputEdit } = useApp();
   const [page, setPage] = useState<PageRoute>('dashboard');
 
   useEffect(() => {
-    // Redirect non-admin back to dashboard if they were on an admin page
     if (
       !isAdmin &&
       (page === 'categories' || page === 'departments' || page === 'users' || page === 'backup')
     ) {
       setPage('dashboard');
+    } else if (!canInputEdit && page === 'new-asset') {
+      setPage('dashboard');
     }
-  }, [isAdmin, page]);
+  }, [isAdmin, canInputEdit, page]);
 
   if (!currentUser) {
     return (
@@ -40,6 +42,7 @@ const AppShell: React.FC = () => {
     <>
       <Layout currentPage={page} onNavigate={setPage}>
         {page === 'dashboard' && <DashboardPage onNavigate={setPage} />}
+        {page === 'new-asset' && canInputEdit && <NewAssetPage onNavigate={setPage} />}
         {page === 'maintenance' && <MaintenancePage />}
         {page === 'scan' && <ScanQrPage />}
         {page === 'logs' && <LogsPage />}

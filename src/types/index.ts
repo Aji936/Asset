@@ -1,4 +1,4 @@
-export type UserRole = 'admin' | 'user';
+export type UserRole = 'admin' | 'operator' | 'viewer';
 
 export interface User {
   id: string;
@@ -120,6 +120,7 @@ export interface PmRecord {
 
 export type PageRoute =
   | 'dashboard'
+  | 'new-asset'
   | 'maintenance'
   | 'scan'
   | 'logs'
