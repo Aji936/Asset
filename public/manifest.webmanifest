@@ -1,0 +1,16 @@
+{
+  "name": "AssetFlow - Aset Inventaris Kantor",
+  "short_name": "AssetFlow",
+  "description": "Manajemen Aset Inventaris Kantor dengan QR Code Label dan Riwayat Aset",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
